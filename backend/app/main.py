@@ -1,3 +1,20 @@
+import asyncio
+from app.routers import realtime
+from app.database import Base, engine, SessionLocal, get_db, settings
+from app.routers import predictions
+from app.models import User, FanPrediction, ChatMessage
+from app.routers import fan_predictions
+from app.routers import chat
+from app.routers import match_qa
+from app.routers import admin
+# Import models before create_all
+
+from app.match_models import Match, Ball
+
+from app.routers.matches import router as matches_router
+from app.services.demo_match import create_demo_match
+from app.services.simulator import run_demo_simulator
+
 
 from contextlib import asynccontextmanager
 
@@ -5,16 +22,36 @@ from fastapi import FastAPI, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 
-from app.database import engine, Base, get_db, settings
-from app import models
+
+
 from app.routers import auth
 from app.dependencies import get_current_user, require_admin
 
 
+simulator_task = None
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    global simulator_task
     Base.metadata.create_all(bind=engine)
+    create_demo_match()
+
+    # Start the continuous demo simulator
+    if simulator_task is None or simulator_task.done():
+        simulator_task = asyncio.create_task(run_demo_simulator())
+
     yield
+
+    if simulator_task and not simulator_task.done():
+
+        simulator_task.cancel()
+
+        try:
+            await simulator_task
+        except asyncio.CancelledError:
+            pass
+
+        simulator_task = None
 
 
 app = FastAPI(
@@ -33,8 +70,17 @@ app.add_middleware(
 )
 
 app.include_router(auth.router)
-
-
+app.include_router(matches_router)
+app.include_router(predictions.router)
+app.include_router(realtime.router)
+app.include_router(fan_predictions.router)
+app.include_router(chat.router)
+app.include_router(
+    match_qa.router,
+    prefix="/api/matches",
+    tags=["Match AI"]
+)
+app.include_router(admin.router)
 @app.get("/api/health")
 def health():
     return {"status": "ok"}

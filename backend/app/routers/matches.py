@@ -1,0 +1,136 @@
+
+from fastapi import APIRouter, HTTPException, Query
+from sqlalchemy import select, func
+
+from app.database import SessionLocal
+from app.match_models import Match, Ball
+
+router = APIRouter(
+    prefix="/api/matches",
+    tags=["Matches"]
+)
+
+
+def format_overs(legal_balls):
+
+    return f"{legal_balls // 6}.{legal_balls % 6}"
+
+
+def match_response(match, db):
+
+    overs = format_overs(match.legal_balls)
+
+    run_rate = (
+        round(match.total_runs / (match.legal_balls / 6), 2)
+        if match.legal_balls else 0.0
+    )
+
+    total_extras = db.scalar(
+    select(func.coalesce(func.sum(Ball.extras), 0))
+    .where(Ball.match_id == match.id)
+     ) or 0
+
+    return {
+        "id": match.id,
+        "team_a": match.team_a,
+        "team_b": match.team_b,
+        "total_runs": match.total_runs,
+        "wickets": match.wickets,
+        "legal_balls": match.legal_balls,
+        "overs": overs,
+        "run_rate": run_rate,
+        "status": match.status,
+        "extras": total_extras,
+    }
+
+
+@router.get("")
+def get_matches():
+
+    db = SessionLocal()
+
+    try:
+        matches = db.scalars(
+            select(Match).order_by(Match.created_at.desc())
+        ).all()
+
+        return {
+            "matches": [
+                match_response(match, db)
+                for match in matches
+            ]
+        }
+
+    finally:
+        db.close()
+
+
+@router.get("/{match_id}")
+def get_match(match_id: str):
+
+    db = SessionLocal()
+
+    try:
+        match = db.get(Match, match_id)
+
+        if not match:
+            raise HTTPException(
+                status_code=404,
+                detail="Match not found"
+            )
+
+        return match_response(match, db)
+
+    finally:
+        db.close()
+
+
+@router.get("/{match_id}/balls")
+def get_match_balls(
+    match_id: str,
+    since: int = Query(default=0, ge=0)
+):
+
+    db = SessionLocal()
+
+    try:
+        match = db.get(Match, match_id)
+
+        if not match:
+            raise HTTPException(
+                status_code=404,
+                detail="Match not found"
+            )
+
+        balls = db.scalars(
+            select(Ball)
+            .where(
+                Ball.match_id == match_id,
+                Ball.seq > since
+            )
+            .order_by(Ball.seq.asc())
+        ).all()
+
+        return {
+            "balls": [
+                {
+                    "seq": ball.seq,
+                    "innings": ball.innings,
+                    "over_number": ball.over_number,
+                    "ball_number": ball.ball_number,
+                    "batter_runs": ball.batter_runs,
+                    "extras": ball.extras,
+                    "extra_type": ball.extra_type,
+                    "total_runs": (
+                        ball.batter_runs + ball.extras
+                    ),
+                    "is_legal": ball.is_legal,
+                    "is_wicket": ball.is_wicket,
+                    "wicket_type": ball.wicket_type
+                }
+                for ball in balls
+            ]
+        }
+
+    finally:
+        db.close()

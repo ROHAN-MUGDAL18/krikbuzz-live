@@ -1,0 +1,100 @@
+
+.ball-timeline {
+  width: 100%;
+}
+
+.timeline-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 18px;
+}
+
+.timeline-header h3 {
+  margin: 0;
+  color: #123d2a;
+}
+
+.timeline-header span {
+  color: #64748b;
+  font-size: 13px;
+}
+
+.balls-container {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+}
+
+.ball-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+}
+
+.ball-over {
+  font-size: 11px;
+  color: #64748b;
+}
+
+.ball-circle {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-weight: bold;
+  font-size: 14px;
+}
+
+.ball-dot {
+  background: #e2e8f0;
+  color: #334155;
+}
+
+.ball-normal {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.ball-four {
+  background: #16a34a;
+  color: white;
+}
+
+.ball-six {
+  background: #2563eb;
+  color: white;
+}
+
+.ball-wicket {
+  background: #dc2626;
+  color: white;
+}
+
+.ball-extra {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.empty-timeline {
+  padding: 25px;
+  text-align: center;
+  color: #64748b;
+  background: #f8fafc;
+  border-radius: 8px;
+}
+
+@media (max-width: 600px) {
+  .balls-container {
+    gap: 12px;
+  }
+
+  .ball-circle {
+    width: 36px;
+    height: 36px;
+    font-size: 12px;
+  }
+}

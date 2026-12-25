@@ -1,0 +1,111 @@
+
+.live-scoreboard {
+  background: #123d2a;
+  color: white;
+  padding: 28px;
+  border-radius: 16px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
+}
+
+.scoreboard-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.match-label {
+  color: #a7d8b8;
+  font-size: 12px;
+  font-weight: bold;
+  letter-spacing: 1px;
+}
+
+.scoreboard-header h2 {
+  margin: 8px 0;
+  font-size: 21px;
+}
+
+.match-status {
+  color: #86efac;
+  font-weight: bold;
+  font-size: 13px;
+}
+
+.main-score {
+  text-align: center;
+  padding: 30px 10px;
+}
+
+.team-name {
+  color: #c7e8d2;
+  font-size: 17px;
+}
+
+.score-number {
+  font-size: clamp(42px, 8vw, 65px);
+  font-weight: 800;
+  margin: 8px 0;
+}
+
+.overs {
+  color: #d1fae5;
+  font-size: 15px;
+}
+
+.score-statistics {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.stat-card {
+  background: rgba(255, 255, 255, 0.1);
+  padding: 16px 10px;
+  border-radius: 10px;
+  text-align: center;
+}
+
+.stat-card span {
+  display: block;
+  color: #c7e8d2;
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+
+.stat-card strong {
+  font-size: 21px;
+}
+
+.scoreboard-footer {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 22px;
+  padding-top: 15px;
+  border-top: 1px solid rgba(255, 255, 255, 0.2);
+  color: #c7e8d2;
+  font-size: 12px;
+}
+
+.score-loading {
+  padding: 35px;
+  background: white;
+  text-align: center;
+  border-radius: 12px;
+  color: #64748b;
+}
+
+@media (max-width: 600px) {
+  .live-scoreboard {
+    padding: 20px;
+  }
+
+  .scoreboard-header h2 {
+    font-size: 17px;
+  }
+
+  .scoreboard-footer {
+    flex-direction: column;
+    gap: 8px;
+  }
+}

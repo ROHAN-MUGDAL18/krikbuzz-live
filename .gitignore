@@ -1,21 +1,43 @@
-# Python
-venv/
-__pycache__/
-*.pyc
-.pytest_cache/
 
-# Secrets
+# Environment variables and secrets
 .env
-.env.local
+.env.*
+!.env.example
 
-# Node
-node_modules/
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+venv/
+.venv/
+env/
+ENV/
+
+# Python build and distribution
+build/
 dist/
+*.egg-info/
 
-# IDE
+# Testing and coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Logs
+logs/
+*.log
+
+# Local databases
+*.db
+*.sqlite3
+
+# Editor files
 .vscode/
 .idea/
-
-# Operating system
 .DS_Store
-Thumbs.db
+
+# Temporary development scripts
+reset_admin_password.py
+test_*.py

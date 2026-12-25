@@ -1,0 +1,128 @@
+
+.fan-prediction-panel {
+  margin-top: 24px;
+  padding: 22px;
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+}
+
+.fan-prediction-panel h3 {
+  margin-top: 0;
+}
+
+.fan-prediction-panel form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 420px;
+}
+
+.fan-prediction-panel input {
+  padding: 12px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  font-size: 15px;
+}
+
+.fan-prediction-panel button {
+  padding: 10px 15px;
+  border: none;
+  border-radius: 6px;
+  background: #176b45;
+  color: white;
+  cursor: pointer;
+}
+
+.fan-prediction-panel button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.fan-success {
+  color: #176b45;
+}
+
+.fan-error {
+  color: #c62828;
+}
+
+.fan-info {
+  color: #555;
+}
+
+.leaderboard-section {
+  margin-top: 28px;
+}
+
+.leaderboard-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.leaderboard-table {
+  overflow-x: auto;
+}
+
+.leaderboard-table table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.leaderboard-table th,
+.leaderboard-table td {
+  padding: 12px;
+  border-bottom: 1px solid #eee;
+}
+
+.leaderboard-table th {
+  background: #f5f7f5;
+}
+
+.points-info {
+  margin-top: 18px;
+  font-size: 13px;
+  color: #666;
+}
+
+@media (max-width: 600px) {
+  .fan-prediction-panel {
+    padding: 15px;
+  }
+
+  .leaderboard-table th,
+  .leaderboard-table td {
+    padding: 8px;
+    font-size: 13px;
+  }
+}
+
+.match-teams {
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 20px;
+}
+
+.team-selection {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.fan-prediction-panel .team-option {
+  flex: 1;
+  background: #f3f5f3;
+  color: #222;
+  border: 2px solid #ddd;
+  padding: 14px;
+  font-weight: 600;
+}
+
+.fan-prediction-panel .team-option.selected {
+  background: #e8f5e9;
+  border-color: #176b45;
+  color: #176b45;
+}

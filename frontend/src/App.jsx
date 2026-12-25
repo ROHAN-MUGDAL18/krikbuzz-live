@@ -1,172 +1,99 @@
 
-import { useState } from "react";
-import { apiRequest } from "./api";
+import React, { useEffect, useState } from "react";
+import LiveMatch from "./pages/LiveMatch";
+import MatchList from "./pages/MatchList";
+import AdminDashboard from "./pages/AdminDashboard";
+import AuthPanel from "./components/AuthPanel";
 import "./App.css";
 
 function App() {
-  const [mode, setMode] = useState("signup");
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [token, setToken] = useState(
-    localStorage.getItem("token")
+  const [selectedMatch, setSelectedMatch] = useState(() => {
+    try {
+      const savedMatch = localStorage.getItem("krikbuzz_selected_match");
+      return savedMatch ? JSON.parse(savedMatch) : null;
+    } catch {
+      localStorage.removeItem("krikbuzz_selected_match");
+      return null;
+    }
+  });
+
+  const [currentPath, setCurrentPath] = useState(
+    window.location.pathname
   );
-  const [user, setUser] = useState(null);
-  const [message, setMessage] = useState("");
-  const [loading, setLoading] = useState(false);
 
-  async function handleSubmit(e) {
-    e.preventDefault();
-    setMessage("");
-    setLoading(true);
-
-    try {
-      if (mode === "signup") {
-        await apiRequest(
-          "/api/auth/signup",
-          "POST",
-          { name, email, password }
-        );
-
-        setMessage("Registration successful! Please log in.");
-        setMode("login");
-      } else {
-        const result = await apiRequest(
-          "/api/auth/login",
-          "POST",
-          { email, password }
-        );
-
-        localStorage.setItem("token", result.token);
-        setToken(result.token);
-        setUser(result.user);
-        setMessage("Login successful!");
-      }
-    } catch (error) {
-      setMessage(error.message);
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  async function loadProfile() {
-    try {
-      const profile = await apiRequest(
-        "/api/me",
-        "GET",
-        null,
-        token
+  useEffect(() => {
+    if (selectedMatch) {
+      localStorage.setItem(
+        "krikbuzz_selected_match",
+        JSON.stringify(selectedMatch)
       );
-
-      setUser(profile);
-      setMessage("Profile loaded successfully.");
-    } catch (error) {
-      setMessage(error.message);
+    } else {
+      localStorage.removeItem("krikbuzz_selected_match");
     }
+  }, [selectedMatch]);
+
+  useEffect(() => {
+    function handleNavigation() {
+      setCurrentPath(window.location.pathname);
+    }
+
+    window.addEventListener("popstate", handleNavigation);
+    return () => window.removeEventListener("popstate", handleNavigation);
+  }, []);
+
+  function navigate(path) {
+    window.history.pushState({}, "", path);
+    setCurrentPath(path);
+    setSelectedMatch(null);
   }
 
-  function logout() {
-    localStorage.removeItem("token");
-    setToken(null);
-    setUser(null);
-    setMessage("Logged out successfully.");
+  function handleBackToMatches() {
+    setSelectedMatch(null);
+    navigate("/");
   }
 
   return (
-    <main className="page">
-      <section className="auth-card">
-        <h1>🏏 Krikbuzz Live</h1>
-        <p className="subtitle">
-          Your live cricket experience starts here.
-        </p>
+    <div className="app">
+      <header className="app-header">
+        <div className="brand">
+          <span className="brand-icon">🏏</span>
+          <h1>Krikbuzz Live</h1>
+        </div>
 
-        {token ? (
+        <span className="app-tagline">
+          Your live cricket experience
+        </span>
+
+        <button onClick={() => navigate("/admin")}>
+          Admin Dashboard
+        </button>
+      </header>
+
+      <main className="app-main">
+        <AuthPanel />
+
+        {currentPath === "/admin" ? (
+          <AdminDashboard />
+        ) : selectedMatch ? (
           <>
-            <h2>Welcome back!</h2>
-            <p>You are authenticated.</p>
-
-            <button onClick={loadProfile}>
-              Load my profile
+            <button
+              className="back-button"
+              onClick={handleBackToMatches}
+            >
+              ← Back to Matches
             </button>
 
-            {user && (
-              <div className="profile">
-                <p>Name: {user.name}</p>
-                <p>Email: {user.email}</p>
-                <p>Role: {user.role}</p>
-              </div>
-            )}
-
-            <button className="secondary" onClick={logout}>
-              Logout
-            </button>
+            <LiveMatch matchId={selectedMatch.id} />
           </>
         ) : (
-          <>
-            <h2>
-              {mode === "signup" ? "Create Account" : "Login"}
-            </h2>
-
-            <form onSubmit={handleSubmit}>
-              {mode === "signup" && (
-                <input
-                  placeholder="Your name"
-                  value={name}
-                  onChange={e => setName(e.target.value)}
-                  required
-                  minLength={2}
-                />
-              )}
-
-              <input
-                type="email"
-                placeholder="Email address"
-                value={email}
-                onChange={e => setEmail(e.target.value)}
-                required
-              />
-
-              <input
-                type="password"
-                placeholder="Password (minimum 8 characters)"
-                value={password}
-                onChange={e => setPassword(e.target.value)}
-                required
-                minLength={mode === "signup" ? 8 : 1}
-              />
-
-              <button disabled={loading}>
-                {loading
-                  ? "Please wait..."
-                  : mode === "signup"
-                    ? "Create Account"
-                    : "Login"}
-              </button>
-            </form>
-
-            <button
-              className="secondary"
-              onClick={() => {
-                setMode(
-                  mode === "signup" ? "login" : "signup"
-                );
-                setMessage("");
-              }}
-            >
-              {mode === "signup"
-                ? "Already registered? Login"
-                : "New user? Create account"}
-            </button>
-          </>
+          <MatchList onSelectMatch={setSelectedMatch} />
         )}
+      </main>
 
-        {message && (
-          <p className="message" role="status">
-            {message}
-          </p>
-        )}
-      </section>
-    </main>
+      <footer className="app-footer">
+        <p>Krikbuzz Live © 2026 | India AI Open</p>
+      </footer>
+    </div>
   );
 }
 

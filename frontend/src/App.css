@@ -1,99 +1,103 @@
 
-* {
-  box-sizing: border-box;
-}
-
-body {
-  margin: 0;
-  font-family: Arial, sans-serif;
-  background: #f1f5f9;
-  color: #172033;
-}
-
-.page {
+.app {
   min-height: 100vh;
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  background: #f3f6fa;
+}
+
+.app-header {
+  display: flex;
+  justify-content: space-between;
   align-items: center;
-  padding: 20px;
+  padding: 16px 6%;
+  background: #123d2a;
+  color: white;
 }
 
-.auth-card {
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand h1 {
+  font-size: 24px;
+  margin: 0;
+}
+
+.brand-icon {
+  font-size: 28px;
+}
+
+.app-tagline {
+  color: #d5e9dc;
+  font-size: 14px;
+}
+
+.app-main {
+  flex: 1;
   width: 100%;
-  max-width: 430px;
-  background: white;
-  padding: 32px;
-  border-radius: 18px;
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 25px 20px;
 }
 
-h1 {
+.app-footer {
   text-align: center;
-  color: #14532d;
-}
-
-h2 {
-  text-align: center;
-}
-
-.subtitle {
-  text-align: center;
+  padding: 15px;
   color: #64748b;
+  font-size: 13px;
 }
 
-form {
+@media (max-width: 600px) {
+  .app-header {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .brand h1 {
+    font-size: 21px;
+  }
+}
+
+
+.auth-panel {
+  max-width: 420px;
+  margin: 20px auto;
+  padding: 20px;
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+}
+
+.auth-panel form {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
 }
 
-input {
-  width: 100%;
-  padding: 14px;
-  border: 1px solid #cbd5e1;
-  border-radius: 9px;
+.auth-panel input {
+  padding: 12px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
   font-size: 15px;
 }
 
-button {
-  width: 100%;
-  padding: 14px;
+.auth-panel button {
+  padding: 11px;
   border: none;
-  border-radius: 9px;
-  background: #15803d;
+  border-radius: 6px;
+  background: #176b45;
   color: white;
-  font-size: 16px;
-  font-weight: bold;
   cursor: pointer;
 }
 
-button:disabled {
+.auth-panel button:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }
 
-.secondary {
-  background: #e2e8f0;
-  color: #172033;
+.auth-switch {
   margin-top: 12px;
-}
-
-.message {
-  text-align: center;
-  color: #166534;
-  overflow-wrap: anywhere;
-}
-
-.profile {
-  background: #f1f5f9;
-  padding: 12px;
-  margin: 15px 0;
-  border-radius: 10px;
-  overflow-wrap: anywhere;
-}
-
-@media (max-width: 480px) {
-  .auth-card {
-    padding: 22px;
-  }
 }
