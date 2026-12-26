@@ -14,7 +14,7 @@ from app.match_models import Match, Ball
 
 from app.routers.matches import router as matches_router
 from app.services.demo_match import create_demo_match
-from app.services.simulator import run_demo_simulator
+from app.services.simulator import run_continuous_demo_simulator
 
 
 from contextlib import asynccontextmanager
@@ -56,7 +56,7 @@ async def lifespan(app: FastAPI):
 
 async def start_simulator_after_delay():
     await asyncio.sleep(15)
-    await run_demo_simulator()
+    await run_continuous_demo_simulator()
 
 app = FastAPI(
     title="Krikbuzz Live API",

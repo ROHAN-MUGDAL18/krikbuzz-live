@@ -6,6 +6,9 @@ import AdminDashboard from "./pages/AdminDashboard";
 import AuthPanel from "./components/AuthPanel";
 import "./App.css";
 
+const API_URL =
+  import.meta.env.VITE_API_URL || "http://localhost:8000";
+
 function App() {
   const [selectedMatch, setSelectedMatch] = useState(() => {
     try {
@@ -40,6 +43,53 @@ function App() {
     window.addEventListener("popstate", handleNavigation);
     return () => window.removeEventListener("popstate", handleNavigation);
   }, []);
+
+  // Automatically switch to the next LIVE match when the selected one completes.
+  useEffect(() => {
+    if (!selectedMatch || currentPath === "/admin") return;
+
+    let active = true;
+
+    const checkLiveMatch = async () => {
+      try {
+        const response = await fetch(`${API_URL}/api/matches`);
+
+        if (!response.ok) return;
+
+        const matches = await response.json();
+        if (!active || !Array.isArray(matches)) return;
+
+        const currentMatch = matches.find(
+          (match) => match.id === selectedMatch.id
+        );
+
+        if (currentMatch?.status === "LIVE") {
+          setSelectedMatch(currentMatch);
+          return;
+        }
+
+        const nextLiveMatch = matches.find(
+          (match) => match.status === "LIVE"
+        );
+
+        if (nextLiveMatch) {
+          setSelectedMatch(nextLiveMatch);
+        } else {
+          setSelectedMatch(null);
+        }
+      } catch (error) {
+        console.error("Unable to check live matches:", error);
+      }
+    };
+
+    checkLiveMatch();
+    const interval = setInterval(checkLiveMatch, 5000);
+
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
+  }, [selectedMatch?.id, currentPath]);
 
   function navigate(path) {
     window.history.pushState({}, "", path);
