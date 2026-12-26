@@ -3,6 +3,8 @@ import asyncio
 
 from sqlalchemy import select, func
 
+from sqlalchemy import text
+from app.database import engine
 from app.database import SessionLocal
 from app.match_models import Match, Ball
 from app.services.websocket_manager import manager
@@ -192,17 +194,55 @@ async def run_demo_simulator(match_id):
         await asyncio.sleep(3)
 
 
+
+def acquire_simulator_lock():
+    connection = engine.connect()
+    try:
+        acquired = connection.execute(
+            text("SELECT pg_try_advisory_lock(72819461)")
+        ).scalar()
+        if not acquired:
+            connection.close()
+            return None
+        return connection
+    except Exception:
+        connection.close()
+        raise
+
+
+def release_simulator_lock(connection):
+    try:
+        connection.execute(
+            text("SELECT pg_advisory_unlock(72819461)")
+        )
+    finally:
+        connection.close()
+
+
 async def run_continuous_demo_simulator():
+    lock_connection = await asyncio.to_thread(acquire_simulator_lock)
+
+    if lock_connection is None:
+        print("Another instance is already running the simulator.")
+        return
+
     print("Continuous Krikbuzz simulator started!")
 
-    while True:
-        match_id = await asyncio.to_thread(create_demo_match)
+    try:
+        while True:
+            match_id = await asyncio.to_thread(create_demo_match)
 
-        if not match_id:
+            if not match_id:
+                await asyncio.sleep(5)
+                continue
+
+            await run_demo_simulator(match_id)
+
+            print("Preparing the next live match...")
             await asyncio.sleep(5)
-            continue
 
-        await run_demo_simulator(match_id)
-
-        print("Preparing the next live match...")
-        await asyncio.sleep(5)
+    finally:
+        await asyncio.to_thread(
+            release_simulator_lock,
+            lock_connection
+        )

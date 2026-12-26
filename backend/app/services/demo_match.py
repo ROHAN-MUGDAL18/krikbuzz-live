@@ -11,7 +11,6 @@ def create_demo_match():
     db = SessionLocal()
 
     try:
-        # Resume an existing live match instead of creating duplicates.
         live_match = db.execute(
             select(Match)
             .where(Match.status == "LIVE")
