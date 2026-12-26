@@ -195,16 +195,21 @@ async def run_demo_simulator(match_id):
 
 
 
+
 def acquire_simulator_lock():
     connection = engine.connect()
+
     try:
         acquired = connection.execute(
             text("SELECT pg_try_advisory_lock(72819461)")
         ).scalar()
+
         if not acquired:
             connection.close()
             return None
+
         return connection
+
     except Exception:
         connection.close()
         raise
@@ -220,7 +225,8 @@ def release_simulator_lock(connection):
 
 
 async def run_continuous_demo_simulator():
-    lock_connection = await asyncio.to_thread(acquire_simulator_lock)
+    # Acquire and release the SQLAlchemy connection on the same thread.
+    lock_connection = acquire_simulator_lock()
 
     if lock_connection is None:
         print("Another instance is already running the simulator.")
@@ -242,7 +248,4 @@ async def run_continuous_demo_simulator():
             await asyncio.sleep(5)
 
     finally:
-        await asyncio.to_thread(
-            release_simulator_lock,
-            lock_connection
-        )
+        release_simulator_lock(lock_connection)
