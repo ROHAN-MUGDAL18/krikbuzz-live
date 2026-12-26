@@ -12,23 +12,14 @@ router = APIRouter(
 
 
 def format_overs(legal_balls):
-
     return f"{legal_balls // 6}.{legal_balls % 6}"
 
 
-def match_response(match, db):
-
-    overs = format_overs(match.legal_balls)
-
+def match_response(match, extras=0):
     run_rate = (
         round(match.total_runs / (match.legal_balls / 6), 2)
         if match.legal_balls else 0.0
     )
-
-    total_extras = db.scalar(
-    select(func.coalesce(func.sum(Ball.extras), 0))
-    .where(Ball.match_id == match.id)
-     ) or 0
 
     return {
         "id": match.id,
@@ -37,37 +28,17 @@ def match_response(match, db):
         "total_runs": match.total_runs,
         "wickets": match.wickets,
         "legal_balls": match.legal_balls,
-        "overs": overs,
+        "overs": format_overs(match.legal_balls),
         "run_rate": run_rate,
         "status": match.status,
-        "extras": total_extras,
+        "extras": extras or 0,
     }
 
 
 @router.get("")
 def get_matches():
-
     db = SessionLocal()
 
-    try:
-        matches = db.scalars(
-            select(Match).order_by(Match.created_at.desc())
-        ).all()
-
-        return {
-            "matches": [
-                match_response(match, db)
-                for match in matches
-            ]
-        }
-
-    finally:
-        db.close()
-
-
-@router.get("")
-def get_matches():
-    db = SessionLocal()
     try:
         extras_query = (
             select(
@@ -92,24 +63,35 @@ def get_matches():
 
         return {
             "matches": [
-                {
-                    "id": match.id,
-                    "team_a": match.team_a,
-                    "team_b": match.team_b,
-                    "total_runs": match.total_runs,
-                    "wickets": match.wickets,
-                    "legal_balls": match.legal_balls,
-                    "overs": format_overs(match.legal_balls),
-                    "run_rate": (
-                        round(match.total_runs / (match.legal_balls / 6), 2)
-                        if match.legal_balls else 0.0
-                    ),
-                    "status": match.status,
-                    "extras": extras or 0,
-                }
+                match_response(match, extras)
                 for match, extras in rows
             ]
         }
+
+    finally:
+        db.close()
+
+
+@router.get("/{match_id}")
+def get_match(match_id: str):
+    db = SessionLocal()
+
+    try:
+        match = db.get(Match, match_id)
+
+        if not match:
+            raise HTTPException(
+                status_code=404,
+                detail="Match not found"
+            )
+
+        extras = db.scalar(
+            select(func.coalesce(func.sum(Ball.extras), 0))
+            .where(Ball.match_id == match_id)
+        ) or 0
+
+        return match_response(match, extras)
+
     finally:
         db.close()
 
@@ -119,7 +101,6 @@ def get_match_balls(
     match_id: str,
     since: int = Query(default=0, ge=0)
 ):
-
     db = SessionLocal()
 
     try:
@@ -150,9 +131,7 @@ def get_match_balls(
                     "batter_runs": ball.batter_runs,
                     "extras": ball.extras,
                     "extra_type": ball.extra_type,
-                    "total_runs": (
-                        ball.batter_runs + ball.extras
-                    ),
+                    "total_runs": ball.batter_runs + ball.extras,
                     "is_legal": ball.is_legal,
                     "is_wicket": ball.is_wicket,
                     "wicket_type": ball.wicket_type
