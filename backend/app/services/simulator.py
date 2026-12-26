@@ -1,11 +1,9 @@
 
 import asyncio
 
-from sqlalchemy import select, func
+from sqlalchemy import select, func, text
 
-from sqlalchemy import text
-from app.database import engine
-from app.database import SessionLocal
+from app.database import engine, SessionLocal
 from app.match_models import Match, Ball
 from app.services.websocket_manager import manager
 from app.services.commentary_service import generate_ball_commentary
@@ -15,6 +13,8 @@ from app.services.demo_match import create_demo_match
 MAX_OVERS = 20
 MAX_LEGAL_BALLS = MAX_OVERS * 6
 MAX_WICKETS = 10
+
+SIMULATOR_LOCK_ID = 72819461
 
 OUTCOMES = [
     {"batter_runs": 0, "extras": 0, "extra_type": None, "is_legal": True, "is_wicket": False},
@@ -99,19 +99,6 @@ def simulate_one_ball(match_id):
 
         db.commit()
 
-        ball_data = {
-            "seq": seq,
-            "over_number": over_number,
-            "ball_number": ball_number,
-            "batter_runs": outcome["batter_runs"],
-            "extras": outcome["extras"],
-            "extra_type": outcome["extra_type"],
-            "is_legal": outcome["is_legal"],
-            "is_wicket": outcome["is_wicket"],
-            "wicket_type": None,
-            "total_runs": outcome["batter_runs"] + outcome["extras"]
-        }
-
         overs = (
             f"{match.legal_balls // 6}."
             f"{match.legal_balls % 6}"
@@ -121,6 +108,20 @@ def simulate_one_ball(match_id):
             round(match.total_runs / (match.legal_balls / 6), 2)
             if match.legal_balls > 0 else 0
         )
+
+        ball_data = {
+            "seq": seq,
+            "over_number": over_number,
+            "ball_number": ball_number,
+            "display_over": overs,
+            "batter_runs": outcome["batter_runs"],
+            "extras": outcome["extras"],
+            "extra_type": outcome["extra_type"],
+            "is_legal": outcome["is_legal"],
+            "is_wicket": outcome["is_wicket"],
+            "wicket_type": None,
+            "total_runs": outcome["batter_runs"] + outcome["extras"]
+        }
 
         return {
             "type": "delivery",
@@ -194,7 +195,6 @@ async def run_demo_simulator(match_id):
         await asyncio.sleep(3)
 
 
-
 def acquire_simulator_lock():
     connection = engine.connect().execution_options(
         isolation_level="AUTOCOMMIT"
@@ -202,7 +202,8 @@ def acquire_simulator_lock():
 
     try:
         acquired = connection.execute(
-            text("SELECT pg_try_advisory_lock(72819461)")
+            text("SELECT pg_try_advisory_lock(:lock_id)"),
+            {"lock_id": SIMULATOR_LOCK_ID}
         ).scalar()
 
         if not acquired:
@@ -217,16 +218,19 @@ def acquire_simulator_lock():
 
 
 def release_simulator_lock(connection):
+    if connection is None:
+        return
+
     try:
         connection.execute(
-            text("SELECT pg_advisory_unlock(72819461)")
+            text("SELECT pg_advisory_unlock(:lock_id)"),
+            {"lock_id": SIMULATOR_LOCK_ID}
         )
     finally:
         connection.close()
 
 
 async def run_continuous_demo_simulator():
-    # Acquire and release the SQLAlchemy connection on the same thread.
     lock_connection = acquire_simulator_lock()
 
     if lock_connection is None:
@@ -250,3 +254,4 @@ async def run_continuous_demo_simulator():
 
     finally:
         release_simulator_lock(lock_connection)
+        print("Simulator advisory lock released.")

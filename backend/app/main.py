@@ -13,7 +13,7 @@ from app.routers import admin
 from app.match_models import Match, Ball
 
 from app.routers.matches import router as matches_router
-from app.services.demo_match import create_demo_match
+
 from app.services.simulator import run_continuous_demo_simulator
 
 
@@ -35,7 +35,7 @@ simulator_task = None
 async def lifespan(app: FastAPI):
     global simulator_task
     Base.metadata.create_all(bind=engine)
-    create_demo_match()
+
 
     # Start the continuous demo simulator
     if simulator_task is None or simulator_task.done():
