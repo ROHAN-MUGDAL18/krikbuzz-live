@@ -17,7 +17,7 @@ MAX_OVERS = 20
 MAX_LEGAL_BALLS = MAX_OVERS * 6
 MAX_WICKETS = 10
 
-MATCH_ID = "demo"
+MATCH_ID = "demo-live-6"
 
 
 # ==========================================
@@ -100,7 +100,11 @@ def simulate_one_ball():
     db = SessionLocal()
 
     try:
-        match = db.get(Match, MATCH_ID)
+        match = db.execute(
+            select(Match)
+            .where(Match.id == MATCH_ID)
+            .with_for_update()
+             ).scalar_one_or_none()
 
         if not match or match.status != "LIVE":
             return None

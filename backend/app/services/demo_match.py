@@ -8,14 +8,15 @@ def create_demo_match():
     db = SessionLocal()
 
     try:
-        match = db.get(Match, "demo")
+        match_id = "demo-live-6"
+        match = db.get(Match, match_id)
 
         if match:
-            print("Demo match already exists.")
+            print("Live demo match already exists.")
             return
 
         match = Match(
-            id="demo",
+            id=match_id,
             team_a="India",
             team_b="Australia",
             total_runs=0,
@@ -27,7 +28,7 @@ def create_demo_match():
         db.add(match)
         db.commit()
 
-        print("Demo match created successfully!")
+        print("Fresh live demo match created successfully!")
 
     except Exception:
         db.rollback()

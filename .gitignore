@@ -41,3 +41,5 @@ logs/
 # Temporary development scripts
 reset_admin_password.py
 test_*.py
+.neon
+node_modules/

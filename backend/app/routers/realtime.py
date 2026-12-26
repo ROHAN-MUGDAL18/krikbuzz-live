@@ -35,7 +35,7 @@ async def match_websocket(
     await manager.connect(match_id, websocket)
 
     try:
-        # Replay previously missed deliveries
+                # Replay previously missed deliveries
         with SessionLocal() as db:
             query = (
                 select(Ball)

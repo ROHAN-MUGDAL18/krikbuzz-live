@@ -1,3 +1,4 @@
+
 import asyncio
 from app.routers import realtime
 from app.database import Base, engine, SessionLocal, get_db, settings
@@ -38,7 +39,7 @@ async def lifespan(app: FastAPI):
 
     # Start the continuous demo simulator
     if simulator_task is None or simulator_task.done():
-        simulator_task = asyncio.create_task(run_demo_simulator())
+        simulator_task = asyncio.create_task(start_simulator_after_delay())
 
     yield
 
@@ -53,6 +54,9 @@ async def lifespan(app: FastAPI):
 
         simulator_task = None
 
+async def start_simulator_after_delay():
+    await asyncio.sleep(15)
+    await run_demo_simulator()
 
 app = FastAPI(
     title="Krikbuzz Live API",

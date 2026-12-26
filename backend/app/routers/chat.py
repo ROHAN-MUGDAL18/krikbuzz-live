@@ -1,4 +1,4 @@
-
+from app.services.chat_moderation import moderate_chat_message
 from datetime import datetime, timezone
 
 from fastapi import (
@@ -23,11 +23,38 @@ from app.services.chat_manager import chat_manager
 router = APIRouter(prefix="/api/matches", tags=["Live Chat"])
 
 
+import time
+from collections import defaultdict, deque
+from threading import Lock
+
 BLOCKED_WORDS = {
     "badword1",
     "badword2",
     "badword3"
 }
+
+# In-memory rate limiter: 5 messages per user every 10 seconds
+MESSAGE_LIMIT = 5
+MESSAGE_WINDOW = 10
+
+user_message_times = defaultdict(deque)
+rate_limit_lock = Lock()
+
+
+def is_rate_limited(user_id: int) -> bool:
+    now = time.monotonic()
+
+    with rate_limit_lock:
+        timestamps = user_message_times[user_id]
+
+        while timestamps and now - timestamps[0] >= MESSAGE_WINDOW:
+            timestamps.popleft()
+
+        if len(timestamps) >= MESSAGE_LIMIT:
+            return True
+
+        timestamps.append(now)
+        return False
 
 
 def serialize_message(message, username):
@@ -134,13 +161,24 @@ async def chat_websocket(websocket: WebSocket, match_id: str):
 
             message_text = content.get("message", "")
 
-            if not isinstance(message_text, str):
-                continue
-
             if not is_message_allowed(message_text):
                 await websocket.send_json({
                     "type": "error",
                     "message": "Message is empty, too long, or contains blocked content."
+                })
+                continue
+
+            if not moderate_chat_message(message_text):
+                await websocket.send_json({
+                    "type": "error",
+                    "message": "Your message was blocked by AI moderation."
+                })
+                continue
+
+            if is_rate_limited(user["id"]):
+                await websocket.send_json({
+                    "type": "error",
+                    "message": "Rate limit exceeded. Maximum 5 messages every 10 seconds."
                 })
                 continue
 
