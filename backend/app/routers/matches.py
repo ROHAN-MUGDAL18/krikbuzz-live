@@ -65,22 +65,51 @@ def get_matches():
         db.close()
 
 
-@router.get("/{match_id}")
-def get_match(match_id: str):
-
+@router.get("")
+def get_matches():
     db = SessionLocal()
-
     try:
-        match = db.get(Match, match_id)
-
-        if not match:
-            raise HTTPException(
-                status_code=404,
-                detail="Match not found"
+        extras_query = (
+            select(
+                Ball.match_id.label("match_id"),
+                func.coalesce(func.sum(Ball.extras), 0).label("extras")
             )
+            .group_by(Ball.match_id)
+            .subquery()
+        )
 
-        return match_response(match, db)
+        rows = db.execute(
+            select(
+                Match,
+                func.coalesce(extras_query.c.extras, 0).label("extras")
+            )
+            .outerjoin(
+                extras_query,
+                Match.id == extras_query.c.match_id
+            )
+            .order_by(Match.created_at.desc())
+        ).all()
 
+        return {
+            "matches": [
+                {
+                    "id": match.id,
+                    "team_a": match.team_a,
+                    "team_b": match.team_b,
+                    "total_runs": match.total_runs,
+                    "wickets": match.wickets,
+                    "legal_balls": match.legal_balls,
+                    "overs": format_overs(match.legal_balls),
+                    "run_rate": (
+                        round(match.total_runs / (match.legal_balls / 6), 2)
+                        if match.legal_balls else 0.0
+                    ),
+                    "status": match.status,
+                    "extras": extras or 0,
+                }
+                for match, extras in rows
+            ]
+        }
     finally:
         db.close()
 

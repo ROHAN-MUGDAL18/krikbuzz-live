@@ -56,8 +56,12 @@ function App() {
 
         if (!response.ok) return;
 
-        const matches = await response.json();
-        if (!active || !Array.isArray(matches)) return;
+        const data = await response.json();
+        const matches = Array.isArray(data)
+        ? data
+        : data.matches || [];
+
+if (!active || !Array.isArray(matches)) return;
 
         const currentMatch = matches.find(
           (match) => match.id === selectedMatch.id
