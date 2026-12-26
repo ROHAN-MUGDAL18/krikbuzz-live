@@ -62,6 +62,10 @@ function App() {
         : data.matches || [];
 
 if (!active || !Array.isArray(matches)) return;
+        ? data
+        : data.matches || [];
+
+if (!active || !Array.isArray(matches)) return;
 
         const currentMatch = matches.find(
           (match) => match.id === selectedMatch.id
